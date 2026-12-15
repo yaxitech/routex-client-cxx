@@ -85,9 +85,9 @@ jobs:
       version: ${{ needs.derive-version.outputs.version }}
       artifact-name: nupkg
     secrets:
-      yaxi-api-key: ${{ secrets.YAXI_API_KEY }}
-      yaxi-key-id: ${{ secrets.YAXI_KEY_ID }}
-      routex-url: ${{ secrets.ROUTEX_URL }}
+      yaxi-api-key-secret: ${{ secrets.YAXI_API_KEY_SECRET }}
+      yaxi-api-key-id: ${{ secrets.YAXI_API_KEY_ID }}
+      yaxi-api-url: ${{ secrets.YAXI_API_URL }}
 
   unit-tests:
     name: Unit tests
@@ -96,9 +96,9 @@ jobs:
     permissions:
       contents: read
     secrets:
-      yaxi-api-key: ${{ secrets.YAXI_API_KEY }}
-      yaxi-key-id: ${{ secrets.YAXI_KEY_ID }}
-      routex-url: ${{ secrets.ROUTEX_URL }}
+      yaxi-api-key-secret: ${{ secrets.YAXI_API_KEY_SECRET }}
+      yaxi-api-key-id: ${{ secrets.YAXI_API_KEY_ID }}
+      yaxi-api-url: ${{ secrets.YAXI_API_URL }}
 
   publish:
     name: Publish to ${{ needs.derive-version.outputs.is-prerelease == 'true' && 'int.nugettest.org' || 'nuget.org' }}

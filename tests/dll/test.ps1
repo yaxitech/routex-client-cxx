@@ -146,9 +146,9 @@ $AccountsTicket = New-Ticket -Payload @{
         data    = $null
     }
     exp  = [DateTimeOffset]::UtcNow.AddMinutes(10).ToUnixTimeSeconds()
-} -ApiKey $env:YAXI_API_KEY -KeyId $env:YAXI_KEY_ID
+} -ApiKey $env:YAXI_API_KEY_SECRET -KeyId $env:YAXI_API_KEY_ID
 
-$Result = Invoke-Search -DllPath $DllPath -DllDirectory $DllDirectory -Url $env:ROUTEX_URL -Ticket $AccountsTicket
+$Result = Invoke-Search -DllPath $DllPath -DllDirectory $DllDirectory -Url $env:YAXI_API_URL -Ticket $AccountsTicket
 if ($Result -ne 20) {
     throw "Expected 20 results, but got $Result."
 }

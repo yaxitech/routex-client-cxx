@@ -45,9 +45,9 @@ std::optional<std::string> envOpt(const char *name) {
 } // namespace
 
 std::optional<Config> getConfig() {
-    auto keyId = envOpt("YAXI_KEY_ID");
-    auto apiKey = envOpt("YAXI_API_KEY");
-    auto url = envOpt("ROUTEX_URL");
+    auto keyId = envOpt("YAXI_API_KEY_ID");
+    auto apiKey = envOpt("YAXI_API_KEY_SECRET");
+    auto url = envOpt("YAXI_API_URL");
     if (!keyId || !apiKey || !url)
         return std::nullopt;
     while (!url->empty() && url->back() == '/')
@@ -58,7 +58,7 @@ std::optional<Config> getConfig() {
 Config getConfigOrSkip() {
     auto cfg = getConfig();
     if (!cfg) {
-        SKIP("Set YAXI_API_KEY, YAXI_KEY_ID and ROUTEX_URL to run [online] tests");
+        SKIP("Set YAXI_API_URL, YAXI_API_KEY_ID and YAXI_API_KEY_SECRET to run [online] tests");
     }
     return *cfg;
 }
