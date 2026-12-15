@@ -3,11 +3,11 @@ name: Unit tests
 on:
   workflow_call:
     secrets:
-      yaxi-api-key:
+      yaxi-api-key-secret:
         required: false
-      yaxi-key-id:
+      yaxi-api-key-id:
         required: false
-      routex-url:
+      yaxi-api-url:
         required: false
 
 permissions: {}
@@ -77,7 +77,7 @@ jobs:
       - name: Test
         working-directory: tests/unit
         env:
-          YAXI_API_KEY: ${{ secrets.yaxi-api-key }}
-          YAXI_KEY_ID:  ${{ secrets.yaxi-key-id }}
-          ROUTEX_URL:   ${{ secrets.routex-url }}
+          YAXI_API_KEY_SECRET: ${{ secrets.yaxi-api-key-secret }}
+          YAXI_API_KEY_ID:     ${{ secrets.yaxi-api-key-id }}
+          YAXI_API_URL:        ${{ secrets.yaxi-api-url }}
         run: ctest --preset ${{ matrix.preset }}
