@@ -168,6 +168,11 @@ class YAXI_API UnsupportedProduct : public std::runtime_error {
          * The recipient is not capable to receive the payment product.
          */
         Recipient,
+
+        /**
+         * Scheduled payments are not supported.
+         */
+        Scheduled,
     };
 
     UnsupportedProduct(std::optional<std::string> userMessage, std::optional<Reason> reason)
@@ -931,6 +936,11 @@ class [[nodiscard]] YAXI_API RoutexClient final {
      * Trace identifier returned with the last request.
      */
     [[nodiscard]] std::optional<TraceId> traceId() const;
+
+    /**
+     * Retrieve trace data of the ticket's service invocation.
+     */
+    [[nodiscard]] Result<std::string> trace(const std::string &ticket) const;
 
     /**
      * Retrieve trace data.

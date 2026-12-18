@@ -1,0 +1,121 @@
+name: Build Apple package
+
+on:
+  workflow_call:
+
+permissions: {}
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  build:
+    name: Build XCFrameworks
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        run: |
+          rustup toolchain install stable --no-self-update \
+            --target aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios,aarch64-apple-ios-macabi,x86_64-apple-ios-macabi,aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: apple
+
+      - name: Document build tools
+        run: |
+          echo "::group::Rust"
+          rustc --version --verbose
+          echo "::endgroup::"
+          echo "::group::Xcode"
+          xcodebuild -version
+          xcodebuild -showsdks
+          echo "::endgroup::"
+          echo "::group::Swift"
+          swift --version
+          echo "::endgroup::"
+
+      - name: Cross-compile the static libraries
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+          MACOSX_DEPLOYMENT_TARGET: "12.0"
+          # Frames in the static library are symbolicated through the app's dSYM,
+          # which is built from these. The dynamic framework's dSYM is, too.
+          CARGO_PROFILE_RELEASE_DEBUG: line-tables-only
+        run: |
+          for target in \
+            aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios \
+            aarch64-apple-ios-macabi x86_64-apple-ios-macabi \
+            aarch64-apple-darwin x86_64-apple-darwin
+          do
+            cargo rustc --release --locked --lib --crate-type staticlib --target "$target"
+            mkdir -p "target/apple-libs/$target"
+            cp "target/$target/release/libroutex_client_cxx.a" "target/apple-libs/$target/"
+          done
+
+      - name: Build the XCFrameworks
+        env:
+          YAXI_LIB_DIR: ${{ github.workspace }}/target/apple-libs
+        run: apple/build-xcframeworks.sh
+
+      - name: Verify the XCFrameworks
+        run: apple/verify-xcframeworks.sh
+
+      - name: Run a consumer on macOS
+        working-directory: apple/consumer-test
+        env:
+          YAXI_LOCAL_XCFRAMEWORKS: "1"
+        run: |
+          for linkage in static dynamic; do
+            echo "::group::$linkage"
+            YAXI_LINKAGE=$linkage swift run --scratch-path ".build/$linkage" consumer
+            # Guards against a manifest cached for the other linkage
+            if otool -L ".build/$linkage/debug/consumer" | grep yaxi.framework > /dev/null; then
+              linked=dynamic
+            else
+              linked=static
+            fi
+            if [ "$linked" != "$linkage" ]; then
+              echo "::error::The $linkage consumer linked the library $linked"
+              exit 1
+            fi
+            echo "::endgroup::"
+          done
+
+      - name: Link a consumer for every platform
+        working-directory: apple/consumer-test
+        env:
+          YAXI_LOCAL_XCFRAMEWORKS: "1"
+        run: |
+          for linkage in static dynamic; do
+            for destination in \
+              'generic/platform=iOS' \
+              'generic/platform=iOS Simulator' \
+              'generic/platform=macOS,variant=Mac Catalyst' \
+              'generic/platform=macOS'
+            do
+              echo "::group::$linkage, $destination"
+              YAXI_LINKAGE=$linkage xcodebuild build \
+                -scheme Smoke \
+                -destination "$destination" \
+                -derivedDataPath ".build/xcode-$linkage" \
+                CODE_SIGNING_ALLOWED=NO
+              echo "::endgroup::"
+            done
+          done
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: xcframeworks
+          path: |
+            apple/build/*.xcframework.zip
+            apple/build/checksums.txt
+          if-no-files-found: error
+          retention-days: 30

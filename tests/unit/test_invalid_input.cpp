@@ -101,3 +101,11 @@ TEST_CASE("Invalid input: redirect URI", "[invalid_input]") {
                         ContainsSubstring("Invalid redirect URI"));
     REQUIRE_NOTHROW(client.setRedirectUri("https://example.com/"));
 }
+
+TEST_CASE("Invalid input: trace without service invocation", "[invalid_input]") {
+    RoutexClient client(failingTransport, BASE_URL);
+
+    auto result = client.trace(accountsTicket());
+    REQUIRE_THAT(result, HoldsAlternative<Error>());
+    REQUIRE_THAT(std::get<Error>(result), HoldsAlternative<NotFound>());
+}

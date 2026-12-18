@@ -153,6 +153,12 @@ jobs:
     permissions:
       contents: read
 
+  apple:
+    name: Apple package
+    uses: ./.github/workflows/apple.yaml
+    permissions:
+      contents: read
+
   derive-version:
     name: Derive package version
     runs-on: ubuntu-latest
@@ -196,9 +202,9 @@ jobs:
       version: ${{ needs.derive-version.outputs.version }}
       artifact-name: nupkg
     secrets:
-      yaxi-api-key: ${{ secrets.YAXI_API_KEY }}
-      yaxi-key-id: ${{ secrets.YAXI_KEY_ID }}
-      routex-url: ${{ secrets.ROUTEX_URL }}
+      yaxi-api-key-secret: ${{ secrets.YAXI_API_KEY_SECRET }}
+      yaxi-api-key-id: ${{ secrets.YAXI_API_KEY_ID }}
+      yaxi-api-url: ${{ secrets.YAXI_API_URL }}
 
   unit-tests:
     name: Unit tests
@@ -207,6 +213,6 @@ jobs:
     permissions:
       contents: read
     secrets:
-      yaxi-api-key: ${{ secrets.YAXI_API_KEY }}
-      yaxi-key-id: ${{ secrets.YAXI_KEY_ID }}
-      routex-url: ${{ secrets.ROUTEX_URL }}
+      yaxi-api-key-secret: ${{ secrets.YAXI_API_KEY_SECRET }}
+      yaxi-api-key-id: ${{ secrets.YAXI_API_KEY_ID }}
+      yaxi-api-url: ${{ secrets.YAXI_API_URL }}

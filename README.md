@@ -2,7 +2,7 @@
 
 C++ client library for [YAXI's](https://yaxi.tech) Open Banking services.
 
-It ships for Windows as a NuGet package with `x64`, `x86`, and `arm64` runtimes, and for Android as an AAR carrying a prefab package (see [`android/`](android/README.md)).
+It ships for Windows as a NuGet package with `x64`, `x86`, and `arm64` runtimes, for Android as an AAR carrying a prefab package (see [`android/`](android/README.md)), and for iOS, Mac Catalyst and macOS as a Swift package of XCFrameworks (see [`apple/`](apple/README.md)).
 Service methods are synchronous and return a `yaxi::Result<T>`, a `std::variant<T, yaxi::Error>` where the error alternative is itself a `std::variant` of typed error structs (see [`include/yaxi/routex-client.h`](include/yaxi/routex-client.h)).
 
 See the [documentation](https://docs.yaxi.tech) for the full API reference.
@@ -13,6 +13,7 @@ Requires C++17 or newer.
 
 - Windows (MSVC): [`routex-client-cxx`](https://www.nuget.org/packages/routex-client-cxx) on NuGet. Visual Studio's NuGet Package Manager wires the matching `<Import>` entries into your `.vcxproj` automatically.
 - Android (NDK): [`tech.yaxi:routex-client-cxx`](https://central.sonatype.com/artifact/tech.yaxi/routex-client-cxx) on Maven Central. See [`android/`](android/README.md) for the Gradle and CMake setup.
+- iOS, Mac Catalyst and macOS: this repository as a Swift package. See [`apple/`](apple/README.md) for the products and the SwiftPM setup.
 
 ## Usage
 

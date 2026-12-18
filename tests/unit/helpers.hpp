@@ -23,7 +23,7 @@ struct Config {
 std::optional<Config> getConfig();
 
 // Returns the loaded Config, or SKIPs the current Catch2 test if any of
-// YAXI_API_KEY / YAXI_KEY_ID / ROUTEX_URL is missing.
+// YAXI_API_URL / YAXI_API_KEY_ID / YAXI_API_KEY_SECRET is missing.
 Config getConfigOrSkip();
 
 nlohmann::json jwtDecodeUnverified(const std::string &jwt);
@@ -59,7 +59,7 @@ template <typename T> HoldsAlternativeMatcher<T> HoldsAlternative() { return {};
 
 // Fixture for [online] tests. The default ctor calls getConfigOrSkip(), so
 // any test using TEST_CASE_METHOD(OnlineFixture, ...) is automatically
-// skipped when YAXI_API_KEY / YAXI_KEY_ID / ROUTEX_URL is unset.
+// skipped when YAXI_API_URL / YAXI_API_KEY_ID / YAXI_API_KEY_SECRET is unset.
 class OnlineFixture {
   public:
     OnlineFixture() : OnlineFixture(getConfigOrSkip()) {}
