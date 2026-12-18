@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.2] - 2026-12-22
+
+### Added
+
+- `trace(ticket)` retrieves the trace of the ticket's service invocation without a trace ID
+
+### Fixed
+
+- `UnsupportedProduct::Reason::Scheduled` for rejected scheduled payments, which carried an undefined `Reason` value before
+
 ## [0.4.1] - 2026-11-26
 
 ### Changed

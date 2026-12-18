@@ -1,0 +1,9 @@
+__ZN4yaxi*
+__ZNK4yaxi*
+__ZNO4yaxi*
+__ZNR4yaxi*
+__ZNKO4yaxi*
+__ZNKR4yaxi*
+__ZTIN4yaxi*
+__ZTSN4yaxi*
+__ZTVN4yaxi*

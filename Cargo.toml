@@ -1,6 +1,6 @@
 [package]
 name = "routex-client-cxx"
-version = "0.4.1"
+version = "0.4.2"
 build = "build.rs"
 edition = "2024"
 rust-version = "1.88"
@@ -20,8 +20,8 @@ http = "1"
 jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
 paste = "1.0.2"
 routex-api = { version = "0.33", default-features = false }
-routex-client = { version = "0.23", default-features = false }
-routex-client-common = { version = "0.0.8", features = ["error"] }
+routex-client = { version = "0.24", default-features = false }
+routex-client-common = { version = "0.0.9", features = ["error"] }
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "http2", "rustls"], optional = true }

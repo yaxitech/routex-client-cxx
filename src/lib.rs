@@ -25,6 +25,8 @@ mod ffi {
         fn trace(self: &RoutexClient, ticket: &CxxString, trace_id: &CxxVector<u8>)
         -> StringResult;
 
+        fn invocation_trace(self: &RoutexClient, ticket: &CxxString) -> StringResult;
+
         fn set_redirect_uri(self: &mut RoutexClient, redirect_uri: &CxxString) -> String;
 
         fn set_recurring_consents(self: &mut RoutexClient, enabled: bool);
@@ -1169,10 +1171,18 @@ impl RoutexClient {
     }
 
     fn trace(&self, ticket: &CxxString, trace_id: &CxxVector<u8>) -> ffi::StringResult {
+        self.trace_with(ticket, Some(trace_id.as_slice()))
+    }
+
+    fn invocation_trace(&self, ticket: &CxxString) -> ffi::StringResult {
+        self.trace_with(ticket, None)
+    }
+
+    fn trace_with(&self, ticket: &CxxString, trace_id: Option<&[u8]>) -> ffi::StringResult {
         let ticket = ticket.to_string();
 
         with_any_service!(ticket, authenticated, {
-            futures::executor::block_on(self.inner.trace(&authenticated, trace_id.as_slice()))
+            futures::executor::block_on(self.inner.trace(&authenticated, trace_id))
         })
         .into()
     }

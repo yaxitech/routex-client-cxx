@@ -14,6 +14,11 @@
 #   - Workflow file: publish.yaml
 #   - Environment: release
 # See https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing.
+#
+# The Swift package needs no publishing: prepare-release.yaml attached its
+# XCFrameworks to the draft and committed their checksums to Package.swift on the
+# branch release/v<version>, which the tag now points at. This only checks that the
+# release still carries the XCFrameworks Package.swift names and deletes the branch.
 name: Publish packages
 
 on:
@@ -85,9 +90,9 @@ jobs:
       version: ${{ needs.derive-version.outputs.version }}
       artifact-name: nupkg
     secrets:
-      yaxi-api-key: ${{ secrets.YAXI_API_KEY }}
-      yaxi-key-id: ${{ secrets.YAXI_KEY_ID }}
-      routex-url: ${{ secrets.ROUTEX_URL }}
+      yaxi-api-key-secret: ${{ secrets.YAXI_API_KEY_SECRET }}
+      yaxi-api-key-id: ${{ secrets.YAXI_API_KEY_ID }}
+      yaxi-api-url: ${{ secrets.YAXI_API_URL }}
 
   unit-tests:
     name: Unit tests
@@ -96,9 +101,9 @@ jobs:
     permissions:
       contents: read
     secrets:
-      yaxi-api-key: ${{ secrets.YAXI_API_KEY }}
-      yaxi-key-id: ${{ secrets.YAXI_KEY_ID }}
-      routex-url: ${{ secrets.ROUTEX_URL }}
+      yaxi-api-key-secret: ${{ secrets.YAXI_API_KEY_SECRET }}
+      yaxi-api-key-id: ${{ secrets.YAXI_API_KEY_ID }}
+      yaxi-api-url: ${{ secrets.YAXI_API_URL }}
 
   publish:
     name: Publish to ${{ needs.derive-version.outputs.is-prerelease == 'true' && 'int.nugettest.org' || 'nuget.org' }}
@@ -241,3 +246,45 @@ jobs:
             -Pyaxi.signing.tsa=http://timestamp.digicert.com \
             ":routex-client:$TASK"
 
+  swift-package:
+    name: Check the Swift package
+    needs: derive-version
+    runs-on: ubuntu-latest
+    permissions:
+      # Deletes the release branch
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+      VERSION: ${{ needs.derive-version.outputs.version }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+
+      - name: Compare the release assets with Package.swift
+        run: |
+          if ! grep -Fqx "let version = \"$VERSION\"" Package.swift; then
+            echo "::error::Package.swift at $TAG is not for $VERSION. Was the release drafted by prepare-release.yaml?"
+            exit 1
+          fi
+          gh release download "$TAG" --pattern '*.xcframework.zip' --dir xcframeworks
+          for linkage in static dynamic; do
+            case $linkage in
+              static) name=RoutexClientCxxStatic ;;
+              dynamic) name=RoutexClientCxxDynamic ;;
+            esac
+            checksum=$(sha256sum "xcframeworks/$name.xcframework.zip" | cut -d ' ' -f 1)
+            if ! grep -Fqx "let ${linkage}Checksum = \"$checksum\"" Package.swift; then
+              echo "::error::$name.xcframework.zip does not match the checksum in Package.swift"
+              exit 1
+            fi
+          done
+
+      - name: Delete the release branch
+        run: |
+          branch="release/$TAG"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" > /dev/null 2>&1; then
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$branch"
+          fi

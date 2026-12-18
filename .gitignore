@@ -15,3 +15,8 @@ result
 /.nuget-local
 /nuget-pkg
 *.nupkg
+/apple/build/
+/apple/consumer-test/.build/
+/apple/consumer-test/.swiftpm/
+/.build/
+/.swiftpm/

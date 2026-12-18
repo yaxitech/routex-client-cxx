@@ -4,6 +4,8 @@
 # that would otherwise only surface at runtime.
 #
 #   ./verify-aar.sh routex-client/build/outputs/aar/routex-client-release.aar
+# The check functions are only invoked through check:
+# shellcheck disable=SC2329
 set -euo pipefail
 
 aar=${1:?usage: verify-aar.sh <path to .aar>}
@@ -12,7 +14,7 @@ api=26
 min_ndk=28
 
 readelf=readelf
-nm=nm
+nm="nm"
 if [ -n "${ANDROID_NDK_ROOT:-}" ]; then
     toolchain="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
     if [ -x "$toolchain/llvm-readelf" ]; then
@@ -40,7 +42,7 @@ check() {
 }
 
 json_field() {
-    tr -d ' \n' < "$1" | grep -qF "$2"
+    grep -qF "$2" <<< "$(tr -d ' \n' < "$1")"
 }
 
 ndk_at_least() {
@@ -50,7 +52,7 @@ ndk_at_least() {
 }
 
 no_jni_libs() {
-    ! find "$dir/jni" \( -name 'libroutex-client.so' -o -name 'libc++_shared.so' \) 2>/dev/null | grep -q .
+    [ -z "$(find "$dir/jni" \( -name 'libroutex-client.so' -o -name 'libc++_shared.so' \) 2>/dev/null)" ]
 }
 
 aligned_16k() {

@@ -1,0 +1,129 @@
+# Prepare a release: build and verify the XCFrameworks, commit their checksums to
+# Package.swift on top of main on the branch release/v<version> and draft a release
+# of that commit with the XCFrameworks attached. Publishing the draft creates the
+# tag and runs publish.yaml, which deletes the branch.
+#
+# SwiftPM takes the checksums from Package.swift at the tag. The commit stays off
+# main, so Package.swift on main keeps its placeholders, and the tag only appears
+# once the release is published. The version comes from Cargo.toml.
+name: Prepare release
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  apple:
+    name: Apple package
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/apple.yaml
+    permissions:
+      contents: read
+
+  release:
+    name: Draft the release
+    needs: apple
+    runs-on: ubuntu-latest
+    permissions:
+      # Pushes the release branch and creates the draft release
+      contents: write
+      # id-token is needed for the OIDC token exchange (Sigstore signing for the
+      # build provenance attestation)
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: xcframeworks
+          path: xcframeworks
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "routex-client-cxx") | .version')
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "::error::A release v$version exists already. Bump Cargo.toml or delete the draft."
+            exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" > /dev/null 2>&1; then
+            echo "::error::The tag v$version exists already. Bump Cargo.toml or delete the tag."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Write Package.swift
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          static=$(awk '$1 == "RoutexClientCxxStatic" { print $2 }' xcframeworks/checksums.txt)
+          dynamic=$(awk '$1 == "RoutexClientCxxDynamic" { print $2 }' xcframeworks/checksums.txt)
+          sed -i -E \
+            -e "s/^let version = \".*\"$/let version = \"$VERSION\"/" \
+            -e "s/^let staticChecksum = \".*\"$/let staticChecksum = \"$static\"/" \
+            -e "s/^let dynamicChecksum = \".*\"$/let dynamicChecksum = \"$dynamic\"/" \
+            Package.swift
+          for line in \
+            "let version = \"$VERSION\"" \
+            "let staticChecksum = \"$static\"" \
+            "let dynamicChecksum = \"$dynamic\""
+          do
+            if ! grep -Fqx "$line" Package.swift; then
+              echo "::error::Package.swift does not read '$line'"
+              exit 1
+            fi
+          done
+          git diff
+
+      - name: Attest build provenance
+        uses: actions/attest@59d89421af93a897026c735860bf21b6eb4f7b26 # v4.1.0
+        with:
+          subject-path: xcframeworks/*.xcframework.zip
+
+      - name: Commit Package.swift
+        id: commit
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          tree=$(jq -n --arg base "$(git rev-parse "$GITHUB_SHA^{tree}")" --rawfile content Package.swift \
+            '{base_tree: $base, tree: [{path: "Package.swift", mode: "100644", type: "blob", content: $content}]}' \
+            | gh api "repos/$GITHUB_REPOSITORY/git/trees" --input - --jq .sha)
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/git/commits" \
+            -f message="Swift package $VERSION" \
+            -f tree="$tree" \
+            -f "parents[]=$GITHUB_SHA" \
+            --jq .sha)
+          # Keeps the commit alive until the tag does. A branch left behind by a
+          # discarded draft is moved.
+          branch="release/v$VERSION"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/$branch" \
+              -f sha="$commit" -F force=true > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/heads/$branch" -f sha="$commit" > /dev/null
+          fi
+          echo "sha=$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Draft the release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          gh release create "v$VERSION" \
+            --draft \
+            --target "$SHA" \
+            --title "v$VERSION" \
+            --generate-notes \
+            xcframeworks/*.xcframework.zip
