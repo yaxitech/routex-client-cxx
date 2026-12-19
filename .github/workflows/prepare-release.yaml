@@ -1,9 +1,10 @@
-# Prepare a release: build and verify the XCFrameworks, commit their checksums to
-# Package.swift on main and draft a release of that commit with the XCFrameworks
-# attached. Publishing the draft tags the commit and runs publish.yaml.
+# Prepare a release: build and verify the XCFrameworks, tag a commit on top of
+# main that sets their checksums in Package.swift and draft a release of that tag
+# with the XCFrameworks attached. Publishing the draft runs publish.yaml.
 #
-# SwiftPM takes the checksums from Package.swift at the tag, so they have to be
-# committed before the tag exists. The version comes from Cargo.toml.
+# SwiftPM takes the checksums from Package.swift at the tag. The commit stays off
+# main, so Package.swift on main keeps its placeholders. The version comes from
+# Cargo.toml.
 name: Prepare release
 
 on:
@@ -28,7 +29,7 @@ jobs:
     needs: apple
     runs-on: ubuntu-latest
     permissions:
-      # Commits Package.swift and creates the draft release
+      # Creates the tag and the draft release
       contents: write
       # id-token is needed for the OIDC token exchange (Sigstore signing for the
       # build provenance attestation)
@@ -52,18 +53,14 @@ jobs:
           version=$(cargo metadata --no-deps --format-version 1 \
             | jq -r '.packages[] | select(.name == "routex-client-cxx") | .version')
           if gh release view "v$version" > /dev/null 2>&1; then
-            echo "::error::A release v$version exists already. Bump Cargo.toml or delete the draft."
+            echo "::error::A release v$version exists already. Bump Cargo.toml or delete the draft and its tag."
+            exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" > /dev/null 2>&1; then
+            echo "::error::The tag v$version exists already. Bump Cargo.toml or delete the tag."
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Check main is still the commit the XCFrameworks were built from
-        run: |
-          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          if [ "$head" != "$GITHUB_SHA" ]; then
-            echo "::error::main moved to $head while building $GITHUB_SHA. Run the workflow again."
-            exit 1
-          fi
 
       - name: Write Package.swift
         env:
@@ -93,32 +90,29 @@ jobs:
         with:
           subject-path: xcframeworks/*.xcframework.zip
 
-      - name: Commit Package.swift
-        id: commit
+      - name: Tag Package.swift
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          sha=$(gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/Package.swift" \
+          tree=$(jq -n --arg base "$GITHUB_SHA" --rawfile content Package.swift \
+            '{base_tree: $base, tree: [{path: "Package.swift", mode: "100644", type: "blob", content: $content}]}' \
+            | gh api "repos/$GITHUB_REPOSITORY/git/trees" --input - --jq .sha)
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/git/commits" \
             -f message="Swift package $VERSION" \
-            -f content="$(base64 -w 0 Package.swift)" \
-            -f sha="$(git rev-parse HEAD:Package.swift)" \
-            -f branch=main \
-            --jq .commit.sha)
-          parent=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha" --jq '.parents[0].sha')
-          if [ "$parent" != "$GITHUB_SHA" ]; then
-            echo "::error::$sha landed on $parent, not on $GITHUB_SHA. Revert it and run the workflow again."
-            exit 1
-          fi
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+            -f tree="$tree" \
+            -f "parents[]=$GITHUB_SHA" \
+            --jq .sha)
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f ref="refs/tags/v$VERSION" \
+            -f sha="$commit" > /dev/null
 
       - name: Draft the release
         env:
           VERSION: ${{ steps.version.outputs.version }}
-          SHA: ${{ steps.commit.outputs.sha }}
         run: |
           gh release create "v$VERSION" \
             --draft \
-            --target "$SHA" \
+            --verify-tag \
             --title "v$VERSION" \
             --generate-notes \
             xcframeworks/*.xcframework.zip

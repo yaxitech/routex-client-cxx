@@ -16,7 +16,7 @@
 # See https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing.
 #
 # The Swift package needs no publishing: prepare-release.yaml attached its
-# XCFrameworks to the draft and committed their checksums to Package.swift. This
+# XCFrameworks to the draft and set their checksums in Package.swift at the tag. This
 # only checks that the release still carries the XCFrameworks Package.swift names.
 name: Publish packages
 

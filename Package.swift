@@ -1,7 +1,7 @@
 // swift-tools-version: 5.9
 import PackageDescription
 
-// Set by the "Prepare Swift package release" workflow
+// Set at the release tags by the "Prepare release" workflow
 let version = "0.0.0"
 let staticChecksum = "0000000000000000000000000000000000000000000000000000000000000000"
 let dynamicChecksum = "0000000000000000000000000000000000000000000000000000000000000000"

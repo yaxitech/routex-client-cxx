@@ -69,10 +69,10 @@ of the release. `consumer-test` uses that to build a consumer against either pro
 
 ## Releasing
 
-SwiftPM reads the XCFrameworks' checksums from `Package.swift` at the release tag, so
-they are committed before the tag exists. Run the *Prepare release* workflow on
-`main`: it builds the XCFrameworks for the version in `Cargo.toml`, commits their
-checksums to `Package.swift` and drafts the release `v<version>` on that commit with
-the XCFrameworks attached. Publishing the draft tags the commit and publishes the
-NuGet and Android packages. That run also checks that the release assets still match
-`Package.swift`.
+SwiftPM reads the XCFrameworks' checksums from `Package.swift` at the release tag. Run
+the *Prepare release* workflow on `main`: it builds the XCFrameworks for the version
+in `Cargo.toml`, tags `v<version>` on a commit on top of `main` that sets their
+checksums in `Package.swift`, and drafts the release of that tag with the
+XCFrameworks attached. `main` keeps the placeholders. Publishing the draft publishes
+the NuGet and Android packages. That run also checks that the release assets still
+match `Package.swift`.
