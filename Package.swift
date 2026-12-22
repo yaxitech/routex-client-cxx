@@ -2,9 +2,9 @@
 import PackageDescription
 
 // Set at the release tags by the "Prepare release" workflow
-let version = "0.0.0"
-let staticChecksum = "0000000000000000000000000000000000000000000000000000000000000000"
-let dynamicChecksum = "0000000000000000000000000000000000000000000000000000000000000000"
+let version = "0.4.2"
+let staticChecksum = "4817c5760f0a193dce567906502dd1c618105b738f0dedb7cf586e16de57731b"
+let dynamicChecksum = "fae507093d6e6080c07d0da9858a92611092a439facc7a93bde647ef841f2680"
 
 // apple/build-xcframeworks.sh builds into apple/build/
 let local = Context.environment["YAXI_LOCAL_XCFRAMEWORKS"] != nil
