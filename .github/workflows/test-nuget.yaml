@@ -16,11 +16,11 @@ on:
         required: true
         type: string
     secrets:
-      yaxi-api-key:
+      yaxi-api-key-secret:
         required: false
-      yaxi-key-id:
+      yaxi-api-key-id:
         required: false
-      routex-url:
+      yaxi-api-url:
         required: false
 
 permissions: {}
@@ -90,13 +90,13 @@ jobs:
         # workflow_dispatch, or PR from a trusted branch). Forks without
         # secrets get a build-only check.
         if: >-
-          env.YAXI_API_KEY != '' &&
-          env.YAXI_KEY_ID != '' &&
-          env.ROUTEX_URL != ''
+          env.YAXI_API_KEY_SECRET != '' &&
+          env.YAXI_API_KEY_ID != '' &&
+          env.YAXI_API_URL != ''
         env:
-          YAXI_API_KEY: ${{ secrets.yaxi-api-key }}
-          YAXI_KEY_ID: ${{ secrets.yaxi-key-id }}
-          ROUTEX_URL: ${{ secrets.routex-url }}
+          YAXI_API_KEY_SECRET: ${{ secrets.yaxi-api-key-secret }}
+          YAXI_API_KEY_ID: ${{ secrets.yaxi-api-key-id }}
+          YAXI_API_URL: ${{ secrets.yaxi-api-url }}
           PKG_VERSION: ${{ inputs.version }}
         run: |
           $dllPath = "tests/dll/build/${{ matrix.platform }}/${{ matrix.configuration }}/app/test_dll.dll"

@@ -17,11 +17,11 @@ Catch2-based unit tests for the `yaxi::*` C++ API declared in
 Tests tagged `[online]` exercise a real YAXI Routex service. They are
 automatically **SKIPPED** unless the following environment variables are set:
 
-| Variable        | Value                                                       |
-| --------------- | ----------------------------------------------------------- |
-| `YAXI_API_KEY`  | Base64-encoded YAXI API key secret                          |
-| `YAXI_KEY_ID`   | YAXI key ID                                                 |
-| `ROUTEX_URL`    | Routex service URL                                          |
+| Variable              | Value                              |
+| --------------------- | ---------------------------------- |
+| `YAXI_API_URL`        | Routex service URL                 |
+| `YAXI_API_KEY_ID`     | YAXI key ID                        |
+| `YAXI_API_KEY_SECRET` | Base64-encoded YAXI API key secret |
 
 To run only offline tests: `ctest --preset <preset> -L '!online'`
 (or `--exclude-tag` if invoking the binary directly).

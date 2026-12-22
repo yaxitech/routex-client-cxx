@@ -492,6 +492,10 @@ optional<TraceId> RoutexClient::traceId() const {
     return optional_bytes(inner->bridge->trace_id());
 }
 
+Result<string> RoutexClient::trace(const string &ticket) const {
+    return string_result(inner->bridge->invocation_trace(ticket));
+}
+
 Result<string> RoutexClient::trace(const string &ticket, const TraceId &traceId) const {
     return string_result(inner->bridge->trace(ticket, traceId));
 }
